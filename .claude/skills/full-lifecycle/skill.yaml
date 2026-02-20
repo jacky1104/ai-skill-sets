@@ -1,0 +1,293 @@
+name: full-lifecycle
+description: |
+  Complete development workflow orchestrating 8 stages: Requirements → Plan →
+  Implement (TDD) → AI Review → Test (Coverage) → Deploy → Update Docs →
+  Update Plan. Plan-driven with single-source-of-truth PLAN.md.
+
+triggers:
+  - pattern: "/full-lifecycle create"
+    description: "Start new feature: /full-lifecycle create 'Implement feature X'"
+  - pattern: "/full-lifecycle status"
+    description: "Check current stage and what's next"
+  - pattern: "/full-lifecycle next"
+    description: "Complete current stage and advance to next"
+  - pattern: "/full-lifecycle stage <stage>"
+    description: "Jump to specific stage: req, plan, impl, review, test, deploy, docs, sync"
+
+workflow:
+  stages:
+    - id: requirements
+      name: "1. Requirements Analysis"
+      description: Parse requirements, identify scope and constraints
+      inputs:
+        - User description or existing requirements doc
+        - Business context
+      outputs:
+        - PLAN.md with Requirements section
+        - Questions for clarification (if needed)
+      actions:
+        - Ask clarifying questions about scope
+        - Document functional requirements
+        - Document non-functional requirements (performance, security, scale)
+        - Define success criteria (measurable)
+        - Define constraints (time, tech, org)
+
+    - id: plan
+      name: "2. Planning & Design"
+      description: Create architecture and implementation plan
+      inputs:
+        - Requirements from Stage 1
+        - Existing codebase patterns
+      outputs:
+        - PLAN.md with Design section
+        - Interface definitions (Java interfaces, Go interfaces)
+        - Task breakdown with estimates
+      actions:
+        - Research existing patterns in codebase
+        - Design architecture (ADR if significant)
+        - Define public APIs/contracts
+        - Break into implementation tasks
+        - Set coverage target (default 80%)
+
+    - id: implement
+      name: "3. Implementation (TDD)"
+      description: Write tests first, then implementation
+      inputs:
+        - Design from Stage 2
+        - Existing test patterns
+      outputs:
+        - Failing tests (verified)
+        - Implementation code
+        - Passing tests
+      actions:
+        - Follow TDD: red → green → refactor
+        - Java: JUnit 5, Mockito, AssertJ
+        - Go: testing package, testify
+        - Run tests continuously
+        - Commit when tests pass
+
+    - id: review
+      name: "4. AI Review (Big Tech Style)"
+      description: Three-pass quality review
+      inputs:
+        - Implementation code
+        - Requirements from PLAN.md
+      outputs:
+        - Review report with findings
+        - Fixed code (if auto-fixable)
+        - Action items for manual fix
+      passes:
+        - functionality:
+            checks:
+              - Meets all requirements from PLAN.md
+              - Edge cases handled
+              - Error handling complete
+              - No TODO/FIXME without tickets
+        - security:
+            checks:
+              - Input validation (injection prevention)
+              - Authentication/authorization correct
+              - No secrets in code
+              - OWASP Top 10 compliance
+              - Secure defaults
+        - code_quality:
+            checks:
+              - Idiomatic Java/Go
+              - Formatted (gofmt, google-java-format)
+              - No dead code
+              - Performance considerations
+              - Maintainability
+
+    - id: test
+      name: "5. Testing & Coverage"
+      description: Comprehensive testing with coverage analysis
+      inputs:
+        - Implementation code
+        - Tests from Stage 3
+      outputs:
+        - Test results
+        - Coverage report
+        - Missing test suggestions
+      actions:
+        - Run all unit tests
+        - Run integration tests (if present)
+        - Generate coverage report
+        - Compare against target (default 80%)
+        - Identify uncovered code paths
+        - Suggest tests for gaps
+        - Fail if below threshold
+
+    - id: deploy
+      name: "6. Deployment"
+      description: Build and deploy artifacts
+      inputs:
+        - Tested code
+        - Build configuration
+      outputs:
+        - Built artifacts (JAR, binary, container)
+        - Deployment confirmation
+      actions:
+        - Build production artifact
+        - Run smoke tests on build
+        - Tag release version
+        - Deploy to target environment
+
+    - id: docs
+      name: "7. Documentation Update"
+      description: Sync documentation with implementation
+      inputs:
+        - Final implementation
+        - API changes
+      outputs:
+        - Updated API docs (JavaDoc, GoDoc)
+        - Updated README (if public API changed)
+        - Updated architecture diagrams
+      actions:
+        - Generate API documentation
+        - Update usage examples
+        - Update CHANGELOG
+
+    - id: sync
+      name: "8. Plan Update (Close Loop)"
+      description: Update plan with actuals and lessons
+      inputs:
+        - All prior stages
+        - Deviation notes
+      outputs:
+        - Updated PLAN.md
+        - Lessons learned captured
+      actions:
+        - Mark tasks complete
+        - Document design deviations and rationale
+        - Capture lessons learned
+        - Update estimates for future reference
+
+plan_format: |
+  # Plan: [Feature Name]
+
+  ## Metadata
+  - Created: YYYY-MM-DD
+  - Status: [requirements|plan|implement|review|test|deploy|docs|sync|complete]
+  - Current Stage: [stage name]
+
+  ## 1. Requirements
+  ### Goals
+  - [ ] Goal 1
+
+  ### Constraints
+  - Constraint 1
+
+  ### Success Criteria
+  - [ ] Criteria 1 (measurable)
+
+  ## 2. Design
+  ### Architecture
+  Description or link to ADR
+
+  ### Key Interfaces
+  ```java
+  // or Go
+  ```
+
+  ### Decisions
+  - Decision: [ADR-001] ...
+
+  ## 3. Implementation Tasks
+  - [ ] Task 1 (estimated: X hours)
+  - [ ] Task 2 (estimated: X hours)
+
+  ## 4. Test Strategy
+  - Coverage target: 80%
+  - Test types: unit, integration
+  - Edge cases to test:
+
+  ## 5. Review Checklist
+  ### Functionality
+  - [ ] Meets requirements
+  - [ ] Edge cases handled
+
+  ### Security
+  - [ ] Input validated
+  - [ ] No secrets
+
+  ### Code Quality
+  - [ ] Formatted
+  - [ ] Idiomatic
+
+  ## 6. Progress Log
+  | Stage | Status | Date | Notes |
+  |-------|--------|------|-------|
+  | 1. Requirements | ✓ | YYYY-MM-DD | Initial requirements gathered |
+
+  ## 7. Lessons Learned
+  -
+
+commands:
+  create:
+    description: "Start new feature workflow"
+    steps:
+      - "Create docs/plans/ directory if not exists"
+      - "Generate PLAN.md from template with feature name"
+      - "Set status to 'requirements'"
+      - "Begin Stage 1: Requirements Analysis"
+
+  status:
+    description: "Check current workflow state"
+    steps:
+      - "Read PLAN.md from docs/plans/"
+      - "Parse current stage from Metadata"
+      - "Check git status for uncommitted changes"
+      - "Report: current stage, pending tasks, blockers"
+
+  next:
+    description: "Advance to next stage"
+    steps:
+      - "Validate current stage is complete"
+      - "Update PLAN.md Progress Log"
+      - "Update Metadata status to next stage"
+      - "Execute next stage actions"
+
+  stage:
+    description: "Jump to or re-run specific stage"
+    args: [stage_id]
+    stages_available: [requirements, plan, implement, review, test, deploy, docs, sync]
+    steps:
+      - "Update PLAN.md Metadata to specified stage"
+      - "Execute that stage's actions"
+
+integrations:
+  compose_skills:
+    - superpowers:writing-plans
+    - superpowers:test-driven-development
+    - superpowers:requesting-code-review
+    - superpowers:receiving-code-review
+    - superpowers:verification-before-completion
+
+language_defaults:
+  java:
+    test_framework: junit5
+    coverage_tool: jacoco
+    formatter: google-java-format
+    build_tool: maven
+  go:
+    test_framework: testing
+    coverage_tool: go-coverage
+    formatter: gofmt
+    build_tool: go-modules
+
+coverage:
+  default_target: 80
+  fail_on_drop: true
+
+security_checks:
+  owasp_categories:
+    - injection
+    - broken_auth
+    - sensitive_data
+    - xml_external_entities
+    - broken_access_control
+    - security_misconfig
+    - xss
+    - insecure_deserialization
+    - known_vulnerabilities
+    - insufficient_logging
